@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ paper.title }} - Gazeta O'qish</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
+    <!-- Add Panzoom for dragging and zooming -->
+    <script src="https://cdn.jsdelivr.net/npm/@panzoom/panzoom@4.5.1/dist/panzoom.min.js"></script>
+    
+    <style>
+        body {
+            background-image: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* Prevent body scroll, panzoom handles it */
+        }
+
+        .flip-book {
+            box-shadow: 0 0 20px 0 rgba(0, 0, 0, 0.5);
+            display: none; /* hidden until loaded */
+            margin: 0 auto;
+        }
+
+        .page {
+            background-color: white;
+            overflow: hidden;
+            border: solid 1px hsl(35, 20%, 73%);
+        }
+
+        .page.--left {
+            border-right: 0;
+            box-shadow: inset -7px 0 30px -7px rgba(0, 0, 0, 0.4);
+        }
+
+        .page.--right {
+            border-left: 0;
+            box-shadow: inset 7px 0 30px -7px rgba(0, 0, 0, 0.4);
+        }
+
+        .page-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: stretch;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: white;
+        }
+
+        /* Loading Spinner */
+        .loader-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 70vh;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .nav-button {
+            transition: all 0.3s;
+        }
+        .nav-button:hover {
+            transform: scale(1.1);
+        }
+        
+        /* Ensure the main container takes full height for panzoom */
+        #panzoom-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: grab;
+        }
+        #panzoom-container:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-md shadow-md py-4 px-6 fixed top-0 w-full z-50">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-newspaper text-3xl text-blue-600 mr-3"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-gray-800">{{ paper.title }}</h1>
+            </div>
+            <div class="text-sm text-gray-500 font-medium">
+                <span id="page-count-info">Yuklanmoqda...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center pt-20 pb-16 h-screen w-screen overflow-hidden relative">
+        
+        <!-- Loading Indicator -->
+        <div id="loader" class="loader-container absolute inset-0 bg-white/50 z-40 backdrop-blur-sm">
+            <div class="spinner mb-4"></div>
+            <h2 class="text-xl font-semibold text-gray-700">Gazeta sahifalari tayyorlanmoqda...</h2>
+            <p class="text-gray-500 mt-2 text-center max-w-md">Iltimos kuting, yuqori sifatli (tiniq) sahifalar tayyorlanmoqda.</p>
+        </div>
+
+        <!-- Left Navigation -->
+        <button id="btn-prev" class="nav-button absolute left-4 z-40 bg-white/80 hover:bg-white shadow-lg rounded-full w-12 h-12 flex items-center justify-center text-gray-700 hidden">
+            <i class="fas fa-chevron-left text-xl"></i>
+        </button>
+
+        <!-- Right Navigation -->
+        <button id="btn-next" class="nav-button absolute right-4 z-40 bg-white/80 hover:bg-white shadow-lg rounded-full w-12 h-12 flex items-center justify-center text-gray-700 hidden">
+            <i class="fas fa-chevron-right text-xl"></i>
+        </button>
+
+        <!-- Panzoom Wrapper -->
+        <div id="panzoom-container">
+            <!-- Book -->
+            <div id="book" class="flip-book">
+                <!-- Pages will be injected here by JS -->
+            </div>
+        </div>
+        
+    </main>
+
+    <!-- Footer Controls -->
+    <footer class="bg-white/80 backdrop-blur-md py-3 px-6 fixed bottom-0 w-full z-50 border-t border-gray-200 hidden" id="controls-footer">
+        <div class="max-w-md mx-auto flex justify-center items-center space-x-6">
+            <button id="zoom-in" class="text-gray-600 hover:text-blue-600 focus:outline-none bg-gray-100 p-2 rounded-full w-10 h-10 flex items-center justify-center shadow-sm" title="Kattalashtirish">
+                <i class="fas fa-search-plus"></i>
+            </button>
+            <div class="flex items-center space-x-2">
+                <span class="text-gray-500 text-sm">Sahifa:</span>
+                <input type="number" id="page-input" class="w-16 border rounded text-center py-1 text-sm focus:ring-blue-500 focus:border-blue-500" value="1" min="1">
+                <span class="text-gray-500 text-sm">/ <span id="total-pages">0</span></span>
+            </div>
+            <button id="zoom-out" class="text-gray-600 hover:text-blue-600 focus:outline-none bg-gray-100 p-2 rounded-full w-10 h-10 flex items-center justify-center shadow-sm" title="Kichiklashtirish">
+                <i class="fas fa-search-minus"></i>
+            </button>
+            <button id="zoom-reset" class="text-gray-600 hover:text-blue-600 focus:outline-none bg-gray-100 p-2 rounded-full w-10 h-10 flex items-center justify-center shadow-sm" title="Asliga qaytarish">
+                <i class="fas fa-compress"></i>
+            </button>
+        </div>
+        <!-- Hint for desktop -->
+        <div class="text-center w-full mt-1">
+            <p class="text-xs text-gray-400">Yaqinlashtirgandan so'ng, sichqoncha bilan istalgan tomonga surishingiz mumkin.</p>
+        </div>
+    </footer>
+
+    <script>
+        const pdfUrl = '{{ pdf_url }}';
+        
+        // Initialize PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let pdfDoc = null;
+        let pageFlip = null;
+        let panzoomInstance = null;
+        // INCREASED SCALE FOR EXTREME CLARITY
+        const scale = 3.0; // Higher resolution scale (3x)
+
+        async function initBook() {
+            try {
+                // Load PDF
+                pdfDoc = await pdfjsLib.getDocument(pdfUrl).promise;
+                const totalPages = pdfDoc.numPages;
+                
+                document.getElementById('total-pages').textContent = totalPages;
+                
+                const bookContainer = document.getElementById('book');
+                
+                // Get the first page to determine dimensions
+                const firstPage = await pdfDoc.getPage(1);
+                const viewport = firstPage.getViewport({ scale: 1 });
+                
+                // Set book dimensions based on the PDF aspect ratio
+                const isLandscape = viewport.width > viewport.height;
+                
+                // Calculate size based on screen
+                const screenHeight = window.innerHeight * 0.70; // Leave space for header/footer
+                const screenWidth = window.innerWidth * 0.85;
+                
+                let targetPageHeight = screenHeight;
+                let targetPageWidth = (viewport.width / viewport.height) * targetPageHeight;
+                
+                if (targetPageWidth * 2 > screenWidth && !isMobile()) {
+                    targetPageWidth = screenWidth / 2;
+                    targetPageHeight = (viewport.height / viewport.width) * targetPageWidth;
+                }
+                
+                if (isMobile()) {
+                     targetPageWidth = screenWidth;
+                     targetPageHeight = (viewport.height / viewport.width) * targetPageWidth;
+                }
+
+                // Generate HTML for pages
+                let pagesHtml = '';
+                
+                for (let i = 1; i <= totalPages; i++) {
+                    pagesHtml += `
+                        <div class="page bg-white">
+                            <div class="page-content relative">
+                                <canvas id="canvas-page-${i}"></canvas>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                bookContainer.innerHTML = pagesHtml;
+
+                // Render all pages to canvases at HIGH RESOLUTION
+                for (let i = 1; i <= totalPages; i++) {
+                    renderPage(i);
+                }
+
+                // Hide loader, show book
+                document.getElementById('loader').style.display = 'none';
+                bookContainer.style.display = 'block';
+                document.getElementById('btn-prev').classList.remove('hidden');
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('controls-footer').classList.remove('hidden');
+                
+                document.getElementById('page-count-info').textContent = `1 - 2 / ${totalPages}`;
+
+                // Initialize PageFlip
+                pageFlip = new St.PageFlip(document.getElementById('book'), {
+                    width: targetPageWidth,
+                    height: targetPageHeight,
+                    size: "fixed",
+                    minWidth: 300,
+                    maxWidth: 1000,
+                    minHeight: 400,
+                    maxHeight: 1400,
+                    drawShadow: true,
+                    showCover: false, 
+                    usePortrait: isMobile() ? true : false,
+                    mobileScrollSupport: false // Disable internal scroll so Panzoom can handle it better
+                });
+
+                pageFlip.loadFromHTML(document.querySelectorAll('.page'));
+
+                // Initialize Panzoom for panning and zooming anywhere
+                const panzoomContainer = document.getElementById('panzoom-container');
+                panzoomInstance = Panzoom(panzoomContainer, {
+                    maxScale: 5,
+                    minScale: 1,
+                    contain: 'outside',
+                    step: 0.3
+                });
+
+                // Add mouse wheel zooming support
+                panzoomContainer.parentElement.addEventListener('wheel', panzoomInstance.zoomWithWheel);
+
+                // Zoom controls
+                document.getElementById('zoom-in').addEventListener('click', () => {
+                    panzoomInstance.zoomIn();
+                });
+                
+                document.getElementById('zoom-out').addEventListener('click', () => {
+                    panzoomInstance.zoomOut();
+                });
+                
+                document.getElementById('zoom-reset').addEventListener('click', () => {
+                    panzoomInstance.reset();
+                });
+
+                // Navigation Events
+                document.getElementById('btn-prev').addEventListener('click', () => {
+                    pageFlip.flipPrev();
+                });
+
+                document.getElementById('btn-next').addEventListener('click', () => {
+                    pageFlip.flipNext();
+                });
+                
+                pageFlip.on('flip', (e) => {
+                    document.getElementById('page-input').value = e.data + 1;
+                    
+                    let endPage = e.data + 2;
+                    if (isMobile()) endPage = e.data + 1;
+                    if (endPage > totalPages) endPage = totalPages;
+                    
+                    document.getElementById('page-count-info').textContent = `${e.data + 1} - ${endPage} / ${totalPages}`;
+                });
+                
+                // Go to page input
+                document.getElementById('page-input').addEventListener('change', (e) => {
+                    let p = parseInt(e.target.value) - 1;
+                    if(p >= 0 && p < totalPages) {
+                        pageFlip.flip(p);
+                    }
+                });
+
+            } catch (error) {
+                console.error("Error initializing book:", error);
+                document.getElementById('loader').innerHTML = `
+                    <div class="flex flex-col items-center justify-center">
+                        <div class="text-red-500 mb-4"><i class="fas fa-exclamation-triangle text-4xl"></i></div>
+                        <h2 class="text-xl font-semibold text-gray-700">Xatolik yuz berdi</h2>
+                        <p class="text-gray-500 mt-2">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function renderPage(pageNum) {
+            const page = await pdfDoc.getPage(pageNum);
+            const canvas = document.getElementById(`canvas-page-${pageNum}`);
+            const ctx = canvas.getContext('2d');
+            
+            // Get viewport at HIGH RESOLUTION scale (3.0)
+            const viewport = page.getViewport({ scale: scale });
+            
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            const renderContext = {
+                canvasContext: ctx,
+                viewport: viewport
+            };
+
+            await page.render(renderContext).promise;
+        }
+        
+        function isMobile() {
+            return window.innerWidth < 768;
+        }
+
+        // Handle resizing
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (pageFlip) {
+                    pageFlip.update();
+                }
+            }, 300);
+        });
+
+        // Start initialization
+        initBook();
+
+    </script>
+</body>
+</html>

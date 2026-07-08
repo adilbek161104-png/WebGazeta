@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Gazeta Yuklash</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-10 px-4">
+
+    <!-- Navbar -->
+    <nav class="max-w-4xl w-full mb-8 bg-white rounded-2xl shadow-md p-4 flex justify-between items-center">
+        <div class="text-xl font-bold text-blue-900 flex items-center">
+            <i class="fas fa-shield-alt mr-2"></i> Boshqaruv
+        </div>
+        <div class="space-x-4">
+            <a href="/settings" class="text-gray-600 font-medium hover:text-blue-600 transition"><i class="fas fa-cog"></i> Sozlamalar</a>
+            <a href="/logout" class="text-red-600 font-medium hover:text-red-800 transition"><i class="fas fa-sign-out-alt"></i> Chiqish</a>
+        </div>
+    </nav>
+
+    <div class="w-full max-w-4xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-blue-900 mb-2"><i class="fas fa-newspaper mr-3"></i>Gazeta Boshqaruvi</h1>
+            <p class="text-gray-600">Admin paneli - Yangi nashrlarni yuklash va havolalarni olish</p>
+        </div>
+
+        {% if error %}
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-sm" role="alert">
+            <p class="font-bold">Xatolik</p>
+            <p>{{ error }}</p>
+        </div>
+        {% endif %}
+
+        {% if success %}
+        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded shadow-sm" role="alert">
+            <p class="font-bold">Muvaffaqiyatli</p>
+            <p>{{ success }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Upload Form -->
+        <div class="glassmorphism rounded-2xl shadow-xl p-8 mb-10">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800 border-b pb-2">Yangi gazeta yuklash</h2>
+            <form action="/admin" method="POST" enctype="multipart/form-data" class="space-y-6">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Gazeta nomi (Masalan: #24 Iyun, 2026)</label>
+                    <input type="text" name="title" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white" placeholder="Gazeta nomi...">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">PDF Faylni tanlang</label>
+                    <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-blue-500 transition-colors bg-white">
+                        <div class="space-y-1 text-center">
+                            <i class="fas fa-file-pdf text-4xl text-red-500 mb-3"></i>
+                            <div class="flex text-sm text-gray-600 justify-center">
+                                <label for="file-upload" class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                    <span>Fayl yuklash</span>
+                                    <input id="file-upload" name="pdf_file" type="file" accept=".pdf" required class="sr-only">
+                                </label>
+                                <p class="pl-1">yoki shu yerga tashlang</p>
+                            </div>
+                            <p class="text-xs text-gray-500" id="file-name">Faqat PDF formatida</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5">
+                        <i class="fas fa-upload mr-2"></i> Yuklash va Havola Olish
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Papers List -->
+        <div class="glassmorphism rounded-2xl shadow-xl p-8">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800 border-b pb-2">Yuklangan gazetalar</h2>
+            
+            {% if papers %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nomi</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Havola (Link)</th>
+                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for id, paper in papers.items() %}
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <i class="fas fa-file-pdf text-red-500 mr-3 text-xl"></i>
+                                    <div class="text-sm font-medium text-gray-900">{{ paper.title }}</div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <input type="text" readonly value="{{ request.host_url }}view/{{ id }}" class="text-sm text-gray-500 bg-gray-100 border-0 rounded px-2 py-1 w-full max-w-xs focus:ring-0 cursor-text" id="link-{{ id }}">
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                                <button onclick="copyLink('link-{{ id }}')" class="text-blue-600 hover:text-blue-900 mx-2 bg-blue-50 px-3 py-1 rounded hover:bg-blue-100 transition-colors">
+                                    <i class="fas fa-copy"></i> Nusxa olish
+                                </button>
+                                <a href="/view/{{ id }}" target="_blank" class="text-green-600 hover:text-green-900 mx-2 bg-green-50 px-3 py-1 rounded hover:bg-green-100 transition-colors">
+                                    <i class="fas fa-eye"></i> Ko'rish
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-10">
+                <i class="fas fa-folder-open text-4xl text-gray-400 mb-3"></i>
+                <p class="text-gray-500">Hali hech qanday gazeta yuklanmagan.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Update file name on selection
+        document.getElementById('file-upload').addEventListener('change', function(e) {
+            var fileName = e.target.files[0].name;
+            document.getElementById('file-name').textContent = "Tanlangan fayl: " + fileName;
+            document.getElementById('file-name').classList.add('text-blue-600', 'font-semibold');
+        });
+
+        // Copy link functionality
+        function copyLink(inputId) {
+            var copyText = document.getElementById(inputId);
+            copyText.select();
+            copyText.setSelectionRange(0, 99999); /* For mobile devices */
+            navigator.clipboard.writeText(copyText.value).then(function() {
+                alert("Havola nusxalandi: " + copyText.value);
+            }, function(err) {
+                console.error('Nusxa olishda xatolik: ', err);
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sozlamalar - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col py-10 px-4">
+
+    <!-- Navbar -->
+    <nav class="max-w-4xl w-full mx-auto mb-8 bg-white rounded-2xl shadow-md p-4 flex justify-between items-center">
+        <a href="/admin" class="text-xl font-bold text-blue-900 flex items-center hover:text-blue-700 transition">
+            <i class="fas fa-arrow-left mr-2"></i> Orqaga
+        </a>
+        <div class="space-x-4">
+            <a href="/logout" class="text-red-600 font-medium hover:text-red-800 transition"><i class="fas fa-sign-out-alt"></i> Chiqish</a>
+        </div>
+    </nav>
+
+    <div class="w-full max-w-xl mx-auto glassmorphism rounded-2xl shadow-xl p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2"><i class="fas fa-cog mr-3 text-gray-600"></i>Sozlamalar</h1>
+            <p class="text-gray-500">Login va parolni o'zgartirish</p>
+        </div>
+
+        {% if error %}
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-sm text-sm">
+            <p><i class="fas fa-exclamation-circle mr-2"></i>{{ error }}</p>
+        </div>
+        {% endif %}
+
+        {% if success %}
+        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded shadow-sm text-sm">
+            <p><i class="fas fa-check-circle mr-2"></i>{{ success }}</p>
+        </div>
+        {% endif %}
+
+        <form action="/settings" method="POST" class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Yangi Login</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-user text-gray-400"></i>
+                    </div>
+                    <input type="text" name="username" required value="{{ current_user }}" class="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white" placeholder="Yangi login...">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Yangi Parol</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-lock text-gray-400"></i>
+                    </div>
+                    <input type="password" name="password" required class="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white" placeholder="Yangi parolni kiriting...">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Parolni tasdiqlang</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-check-double text-gray-400"></i>
+                    </div>
+                    <input type="password" name="confirm_password" required class="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white" placeholder="Parolni qayta kiriting...">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5">
+                <i class="fas fa-save mr-2"></i> Saqlash
+            </button>
+        </form>
+    </div>
+
+</body>
+</html>
