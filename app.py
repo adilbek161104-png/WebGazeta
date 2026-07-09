@@ -7,8 +7,15 @@ from werkzeug.utils import secure_filename
 app = Flask(__name__)
 app.secret_key = 'super_secret_key_for_gazeta_v2'  # Required for flash and sessions
 
-UPLOAD_FOLDER = 'uploads'
-DB_FILE = 'database.json'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+if os.environ.get('VERCEL') == '1':
+    UPLOAD_FOLDER = '/tmp/uploads'
+    DB_FILE = '/tmp/database.json'
+else:
+    UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
+    DB_FILE = os.path.join(BASE_DIR, 'database.json')
+
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 # Ensure upload directory exists
@@ -133,6 +140,28 @@ def get_papers():
     db = get_db()
     # Return all keys except _admin
     return {k: v for k, v in db.items() if k != "_admin"}
+
+@app.route('/delete/<file_id>', methods=['POST'])
+def delete_gazeta(file_id):
+    if not is_logged_in():
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    if file_id in db and file_id != "_admin":
+        # Delete the physical file
+        filename = db[file_id].get('filename', '')
+        if filename:
+            file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            if os.path.exists(file_path):
+                os.remove(file_path)
+        # Remove from database
+        del db[file_id]
+        save_db(db)
+        flash('Gazeta muvaffaqiyatli o\'chirildi!', 'success')
+    else:
+        flash('Gazeta topilmadi!', 'error')
+    
+    return redirect(url_for('admin'))
 
 @app.route('/view/<file_id>')
 def view_gazeta(file_id):
